@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>Advanced To-Do Web App</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body {
+  background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+  font-family: 'Segoe UI', Arial, sans-serif;
+  transition: background 0.3s;
+}
+.dark-mode {
+  background: linear-gradient(135deg, #232526 0%, #414345 100%);
+}
+.container {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 10px 24px rgba(0,0,0,0.1);
+  margin: 40px auto;
+  max-width: 520px;
+  padding: 28px 24px 24px 24px;
+  overflow: hidden;
+  transition: background 0.3s, color 0.3s;
+}
+.dark-mode .container {
+  background: #222;
+  color: #fafafa;
+}
+h2{border-bottom:1px solid #f3f3f3;padding-bottom:8px;margin-bottom:16px;}
+label[for="search"] { font-size: 0.94em; margin-right: 7px;}
+input[type="text"], input[type="search"] {
+  width: 69%;
+  padding: 11px 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  transition: border 0.2s;
+  font-size: 1.04em;
+  background: #f9fafc;
+  margin-right: 4px;
+}
+input[type="text"]:focus, input[type="search"]:focus {
+  border-color: #6c63ff;
+  outline: none;
+}
+button, .edit-input {
+  background: #6c63ff;
+  color: #fff;
+  border: none;
+  padding: 12px 18px;
+  border-radius: 8px;
+  margin-left: 8px;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.2s;
+  font-size: 1.12em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+button:active {
+  background: #534bfa;
+}
+button.icon-btn {
+  padding: 7px 12px;
+  margin-left: 3px;
+  font-size: 1.15em;
+  background: transparent;
+  color: inherit;
+  border: none;
+  box-shadow: none;
+  transition: color 0.2s, background 0.2s;
+}
+button.icon-btn:hover {
+  background: #eaeaff;
+  color: #6c63ff;
+}
+.dark-mode button, .dark-mode .edit-input {
+  background: #31304f;
+  color: #f0f0f0;
+}
+#dark-toggle {
+  position: absolute;
+  right: 30px; top: 30px;
+  background: #222;
+  color: #fff;
+  border: none;
+  font-size: 1.5em;
+  border-radius: 50%;
+  width: 38px; height: 38px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 8px #adadff20;
+  transition: background 0.3s, color 0.3s;
+}
+.dark-mode #dark-toggle {background: #e8e8ff; color: #31304f;}
+.tasks { margin-top: 27px;}
+ul { list-style: none; padding: 0; margin: 0;}
+.task-item {
+  background: #f8fafc;
+  border-radius: 12px;
+  margin-bottom: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between; gap:12px;
+  padding: 16px 10px 16px 16px;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.04);
+  transition: border 0.2s, box-shadow 0.3s, opacity .5s;
+  opacity: 1;
+  font-size: 1.07em;
+}
+.task-item.completed {
+  opacity: 0.52;
+}
+.task-item.added {
+  animation: fadeIn 0.6s;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(25px);}
+  to { opacity: 1; transform: translateY(0);}
+}
+.dark-mode .task-item { background: #2b2d3c;}
+.task-info { flex: 1; font-size:1.03em;}
+.completed .task-info>span:first-child { 
+  text-decoration: line-through; color: #888; 
+}
+.task-info span.date {
+  font-size: 0.80em; color: #888; margin-left: 13px;
+}
+.task-item .edit-input {
+  flex: 1; font-size: 1.08em;
+  margin-right:8px;
+  padding:7px 9px;
+  border-radius: 7px;
+}
+@media (max-width: 600px) {
+  .container { max-width: 98%; padding: 13px 3px;}
+  h2 {font-size: 1.34em;}
+  .task-item {flex-direction: column; align-items: flex-start; padding: 14px 8px;}
+  .tasks {margin-top:12px;}
+  #dark-toggle {right: 12px; top: 12px;}
+}
+</style>
+</head>
+<body>
+<button id="dark-toggle" title="Toggle dark mode">🌙</button>
+<div class="container">
+  <h2>To-Do App</h2>
+  <div style="margin-bottom:12px;">
+    <input type="text" id="new-task" placeholder="Add a new task..."/>
+    <button id="add-btn">＋</button>
+  </div>
+  <div style="margin-bottom:18px;">
+    <label for="search">🔍</label>
+    <input id="search" type="search" placeholder="Search tasks..." />
+  </div>
+  <div class="tasks">
+    <h3>Pending Tasks</h3>
+    <ul id="pending-list"></ul>
+  </div>
+  <div class="tasks">
+    <h3>Completed Tasks</h3>
+    <ul id="completed-list"></ul>
+  </div>
+</div>
+<script>
+let tasks = [];
+let id = 0;
+let filter = '';
+
+const newTaskInput = document.getElementById('new-task');
+const addBtn = document.getElementById('add-btn');
+const pendingList = document.getElementById('pending-list');
+const completedList = document.getElementById('completed-list');
+const darkToggle = document.getElementById('dark-toggle');
+const searchInput = document.getElementById('search');
+
+// Theme toggle
+darkToggle.onclick = () => {
+  document.body.classList.toggle('dark-mode');
+  darkToggle.textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
+}
+
+// Optional: persist and restore theme
+if(window.matchMedia('(prefers-color-scheme: dark)').matches){
+  document.body.classList.add('dark-mode');
+  darkToggle.textContent = "☀️";
+}
+
+// Filter/search logic
+searchInput.oninput = function(){
+  filter = searchInput.value.toLowerCase();
+  renderTasks();
+};
+
+function renderTasks() {
+  pendingList.innerHTML = '';
+  completedList.innerHTML = '';
+  tasks.forEach(task => {
+    // Filter
+    if (filter && !task.text.toLowerCase().includes(filter)) return;
+
+    const li = document.createElement('li');
+    li.className = 'task-item' + (task.completed ? ' completed' : '');
+    if(task.addedRecently){li.classList.add('added'); setTimeout(()=>{li.classList.remove('added')}, 600);}
+    // Edit mode
+    if (task.editing) {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = task.text;
+      input.className = "edit-input";
+      input.onkeydown = (e) => { if (e.key === 'Enter') finishEdit(task.id, input.value); };
+      li.appendChild(input);
+      input.focus();
+      const saveBtn = document.createElement('button');
+      saveBtn.textContent = "💾";
+      saveBtn.className = 'icon-btn';
+      saveBtn.onclick = () => finishEdit(task.id, input.value);
+      li.appendChild(saveBtn);
+    } else {
+      const infoDiv = document.createElement('span');
+      infoDiv.className = 'task-info';
+      infoDiv.innerHTML = `<span>${task.text}</span>
+        <span class="date">(Added: ${task.added})${task.completed ? ', Done: ' + task.completedAt : ''}</span>`;
+      li.appendChild(infoDiv);
+
+      // Mark complete/incomplete
+      if (!task.completed) {
+        const completeBtn = document.createElement('button');
+        completeBtn.title = "Mark complete";
+        completeBtn.innerHTML = '✔️';
+        completeBtn.className = 'icon-btn';
+        completeBtn.onclick = () => markComplete(task.id);
+        li.appendChild(completeBtn);
+      } else {
+        const pendingBtn = document.createElement('button');
+        pendingBtn.title = "Unmark as complete";
+        pendingBtn.innerHTML = '⏪';
+        pendingBtn.className = 'icon-btn';
+        pendingBtn.onclick = () => markPending(task.id);
+        li.appendChild(pendingBtn);
+      }
+
+      // Edit
+      const editBtn = document.createElement('button');
+      editBtn.title = "Edit";
+      editBtn.innerHTML = '✏️';
+      editBtn.className = 'icon-btn';
+      editBtn.onclick = () => editTask(task.id);
+      li.appendChild(editBtn);
+
+      // Delete
+      const delBtn = document.createElement('button');
+      delBtn.title = "Delete";
+      delBtn.innerHTML = '🗑️';
+      delBtn.className = 'icon-btn';
+      delBtn.onclick = () => removeTask(task.id);
+      li.appendChild(delBtn);
+    }
+    if (task.completed) completedList.appendChild(li);
+    else pendingList.appendChild(li);
+  });
+}
+
+function addTask() {
+  const text = newTaskInput.value.trim();
+  if (!text) return;
+  const now = new Date().toLocaleString();
+  tasks.push({ id: id++, text, completed: false, added: now, editing: false, addedRecently:true });
+  newTaskInput.value = '';
+  renderTasks();
+  // Remove highlight after animation
+  setTimeout(()=>{ 
+    tasks.forEach(t=>t.addedRecently=false);
+  }, 700);
+}
+
+function markComplete(taskId) {
+  tasks = tasks.map(task => task.id === taskId ? { ...task, completed: true, completedAt: new Date().toLocaleString() } : task);
+  renderTasks();
+}
+
+function markPending(taskId) {
+  tasks = tasks.map(task => task.id === taskId ? { ...task, completed: false, completedAt: null } : task);
+  renderTasks();
+}
+
+function removeTask(taskId) {
+  tasks = tasks.filter(task => task.id !== taskId);
+  renderTasks();
+}
+
+function editTask(taskId) {
+  tasks = tasks.map(task => task.id === taskId ? { ...task, editing: true } : task);
+  renderTasks();
+}
+
+function finishEdit(taskId, newText) {
+  if (!newText.trim()) return;
+  tasks = tasks.map(task => task.id === taskId ? { ...task, text: newText.trim(), editing: false } : task);
+  renderTasks();
+}
+
+addBtn.onclick = addTask;
+newTaskInput.onkeypress = (e) => { if (e.key === 'Enter') addTask(); };
+
+renderTasks();
+</script>
+</body>
+</html>
